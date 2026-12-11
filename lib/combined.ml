@@ -1,32 +1,5 @@
 open Deps
 
-module Cmt_lookup : sig
-  type t
-
-  val of_library : Library_deps.t -> lib:string -> t
-  val find : t -> unit:string -> string option
-end = struct
-  type t = string SM.t
-  (** Capitalized unit name -> path. *)
-
-  let unit_name_of_path p =
-    String.capitalize_ascii (Filename.remove_extension (Filename.basename p))
-
-  let of_dir ~dir =
-    Fs_utils.scan_dir
-      (fun acc path ->
-        if String.ends_with ~suffix:".cmt" path then
-          SM.add (unit_name_of_path path) path acc
-        else acc)
-      SM.empty dir
-
-  let of_library libdeps ~lib =
-    let dir = Library_deps.package_directory libdeps ~pkg:lib in
-    of_dir ~dir
-
-  let find t ~unit = SM.find_opt unit t
-end
-
 let archive_of_package libdeps ~pkg =
   match Library_deps.package_archive libdeps ~pkg with
   | None ->
@@ -35,21 +8,21 @@ let archive_of_package libdeps ~pkg =
   | Some fname -> Some (Cma_deps.read ~fname)
 
 (** @raise Failure *)
-let analyze_cmt fname =
+let analyze_cmt cmt =
   List.fold_left
     (fun (values, cu_deps) (src, val_deps) ->
       match src with
       | Src.Everything -> (values, val_deps @ cu_deps)
       | Value (uid, loc) -> (VM.add uid { loc; val_deps } values, cu_deps))
     (VM.empty, [])
-    (Value_deps.traverse_cmt ~fname)
+    (Value_deps.traverse_cmt cmt)
 
 let analyze_units pkg_cmts units =
   List.fold_left
     (fun units (name, cu_deps) ->
       let (values, cu_val_deps), approx =
         let empty = (VM.empty, []) in
-        match Cmt_lookup.find pkg_cmts ~unit:name with
+        match SM.find_opt name pkg_cmts with
         | Some cmt -> (
             try (analyze_cmt cmt, None)
             with Failure msg -> (empty, Some (Cmt_failed msg)))
@@ -75,16 +48,16 @@ let analyze_stdlib libdeps acc =
   in
   SM.add "stdlib" { lib_deps = []; units; approx = None } acc
 
-let analyze_libraries libdeps ~libs =
+let analyze_libraries libdeps cmt_cache ~libs =
   List.fold_left
     (fun libs (name, lib_deps) ->
       let units, approx =
         match archive_of_package libdeps ~pkg:name with
         | Some cma_deps ->
-            let pkg_cmts = Cmt_lookup.of_library libdeps ~lib:name in
+            let pkg_cmts = Cmt_cache.cmts_by_unit cmt_cache ~lib:name in
             (analyze_units pkg_cmts cma_deps, None)
         | None -> (SM.empty, Some No_cma)
       in
       SM.add name { lib_deps; units; approx } libs)
     (analyze_stdlib libdeps SM.empty)
-    (Library_deps.ancestor_map libdeps ~pkgs:libs)
+    libs

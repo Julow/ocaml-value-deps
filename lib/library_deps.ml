@@ -3,6 +3,8 @@ module Mstr = Map.Make (String)
 (** Contains nothing, it's just a proof that [init] was called. *)
 type t = Init
 
+type lib_deps = (string * string list) list
+
 let preds = []
 let local_lib = "_build/install/default/lib"
 

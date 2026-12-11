@@ -1,0 +1,7 @@
+(** Reads the [.cmt] files of a library, at most once per library. *)
+
+type t
+
+val create : Library_deps.t -> libs:Library_deps.lib_deps -> t
+val library_cmts : t -> lib:string -> Cmt_format_540.cmt_infos list
+val cmts_by_unit : t -> lib:string -> Cmt_format_540.cmt_infos Deps.SM.t

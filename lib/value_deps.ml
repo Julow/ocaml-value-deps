@@ -1,5 +1,4 @@
 open Typedtree
-open Vendored_ocaml
 open Cmt_format_540
 open Deps
 
@@ -50,7 +49,7 @@ module Traverse = struct
     | dsts, acc -> (Src.Everything, dsts) :: acc
 end
 
-let traverse cmt =
+let traverse_cmt cmt =
   let traverse = Traverse.create () in
   let lid_string (lid : Longident.t Location.loc) =
     { lid with Location.txt = string_of_longident lid.txt }
@@ -87,12 +86,6 @@ let traverse cmt =
   in
   iter_on_annots iter cmt.cmt_annots;
   Traverse.to_deps traverse
-
-let traverse_cmt ~fname =
-  match read fname with
-  | Some _, None -> failwith "Is a .cmi"
-  | None, None -> failwith "Bad file"
-  | _, Some cmt -> traverse cmt
 
 let pp ppf t =
   List.iter

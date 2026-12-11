@@ -2,7 +2,5 @@
 
 type t = (Deps.Src.t * Deps.Dst.t list) list
 
-val traverse_cmt : fname:string -> t
-(** @raise Failure if the cmt file couldn't be read. *)
-
+val traverse_cmt : Cmt_format_540.cmt_infos -> t
 val pp : Format.formatter -> t -> unit

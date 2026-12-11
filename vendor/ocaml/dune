@@ -1,6 +1,7 @@
 (library
  (name vendored_ocaml)
  (public_name value_deps.vendored_ocaml)
+ (wrapped false)
  (libraries compiler-libs.common))
 
 (env
