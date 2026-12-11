@@ -3,4 +3,4 @@
  (public_name value_deps)
  (libraries vendored_ocaml compiler-libs.common findlib)
  (preprocess
-  (pps ppx_deriving.show)))
+  (pps ppx_deriving.show ppx_deriving.ord)))
