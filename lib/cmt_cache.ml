@@ -40,3 +40,8 @@ let cmts_by_unit t ~lib =
   List.fold_left
     (fun acc cmt -> Deps.SM.add cmt.Cmt_format_540.cmt_modname cmt acc)
     Deps.SM.empty (library_cmts t ~lib)
+
+let read_unit_shape t ~unit_name =
+  match Hashtbl.find_opt t.units_tbl unit_name with
+  | Some cmt -> cmt.Cmt_format_540.cmt_impl_shape
+  | None -> None

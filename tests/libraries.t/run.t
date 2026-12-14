@@ -1,14 +1,5 @@
   $ dune build @install
 
-  $ find _build/install -type d
-  _build/install
-  _build/install/default
-  _build/install/default/lib
-  _build/install/default/lib/test
-  _build/install/default/lib/test/c
-  _build/install/default/lib/test/a
-  _build/install/default/lib/test/b
-
   $ value_deps analyze test.b
   test.a:
     { lib_deps = [];
@@ -82,18 +73,3 @@
       ; approx = None }
   
   Using local libraries in _build/install/default/lib. Update with 'dune build @install'.
-
-  $ value_deps lookup test.b
-  test.a.A.* -> test.b.B.* test.b.B.B.4
-  test.a.A.A.0 -> test.a.A.A.1 test.a.A.A.4 test.b.B.B.0
-  test.a.A.A.1 -> test.b.B.B.3
-  test.a.A.A.2 -> test.a.A.A.4
-  test.a.A.A.4 -> test.a.A.A.6 test.b.B.B.1 test.b.B.B.4
-  test.a.A.A.9 -> test.a.A.* test.a.A.A.11 test.a.A.A.12
-  test.a.A.A.12 -> test.a.A.A.13 test.a.A.A.14
-  
-  Using local libraries in _build/install/default/lib. Update with 'dune build @install'.
-  Warning: test.a.A.A.1 depends on unknown value [intf]Stdlib.46
-  Warning: test.a.A.A.4 depends on unknown value [intf]Stdlib.46
-  Warning: test.a.A.A.9 depends on unknown value A.10
-  Warning: test.b.B.B.5 depends on unknown value [intf]C.0

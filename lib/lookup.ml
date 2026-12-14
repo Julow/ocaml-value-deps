@@ -9,6 +9,11 @@ module P = struct
   type value = Shape.Uid.t [@@deriving ord]
   type t = (lib, (cu, value) or_all) or_all [@@deriving ord]
 
+  let parent = function
+    | All _ -> None
+    | Part (lib, All _) -> Some (All lib)
+    | Part (lib, Part (cu, _)) -> Some (Part (lib, All cu))
+
   let pp_p pp_a pp_b ppf = function
     | All a -> _fpf ppf "%a.*" pp_a a
     | Part (a, b) -> _fpf ppf "%a.%a" pp_a a pp_b b
@@ -129,3 +134,24 @@ let of_lib env lib dlib acc =
 
 let of_libs env dlibs acc = SM.fold (of_lib env) dlibs acc
 let of_deps dlibs = of_libs (Env.of_libs dlibs) dlibs PM.empty
+
+(** Everything that transitively depends on [q]. *)
+let lookup revdeps q =
+  (* Add revdeps of [q] and its parents to the queue. *)
+  let rec push_deps queue p =
+    let queue =
+      match PM.find_opt p revdeps with
+      | Some deps -> PS.union deps queue
+      | None -> queue
+    in
+    match parent p with Some p -> push_deps queue p | None -> queue
+  in
+  let rec loop acc queue =
+    match PS.choose_opt queue with
+    | None -> acc
+    | Some p ->
+        let queue = PS.remove p queue in
+        if PS.mem p acc then loop acc queue
+        else loop (PS.add p acc) (push_deps queue p)
+  in
+  loop PS.empty (push_deps PS.empty q)

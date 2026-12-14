@@ -28,8 +28,18 @@ let analyze_cmd =
   Cmd.v (Cmd.info "analyze" ~doc) Term.(const Analyze.main $ args_pkgs)
 
 let lookup_cmd =
-  let doc = "Whether a value, module or library depend on an other." in
-  Cmd.v (Cmd.info "lookup" ~doc) Term.(const Lookup.main $ args_pkgs)
+  let args_pkgs =
+    let doc = "Library names" in
+    Arg.(non_empty & pos_right 0 string [] & info [] ~docv:"LIBS" ~doc)
+  in
+  let arg_query =
+    let doc = "Query as an OCaml path." in
+    Arg.(
+      required & pos 0 (some string) None & info [] ~docv:"Module.value" ~doc)
+  in
+  let doc = "Lookup reverse dependencies of an OCaml value." in
+  Cmd.v (Cmd.info "lookup" ~doc)
+    Term.(const Lookup.main $ arg_query $ args_pkgs)
 
 let cmd =
   Cmd.group (Cmd.info "value_deps")
