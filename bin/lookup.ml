@@ -1,7 +1,6 @@
 open Lib
-open Lookup.P
-module PM = Lookup.PM
-module PS = Lookup.PS
+module P = Revdeps.P
+module PS = Revdeps.PS
 module SM = Deps.SM
 
 let failwith fmt = Format.kasprintf failwith fmt
@@ -23,7 +22,7 @@ let p_of_uid deps uid query =
   match uid with
   | Shape.Uid.Item { comp_unit; _ } -> (
       match lib_of_unit deps comp_unit with
-      | Some lib -> Part (lib, Part (comp_unit, uid))
+      | Some lib -> P.Part (lib, P.Part (comp_unit, uid))
       | None -> failwith "Not in the analyzed libraries: %S" query)
   | _ -> failwith "Not a value: %S" query
 
@@ -37,8 +36,10 @@ let main query libs =
   let libs = Library_deps.ancestor_map libdeps ~pkgs:libs in
   let cmt_cache = Cmt_cache.create libdeps ~libs in
   let deps = Combined.analyze_libraries libdeps cmt_cache ~libs in
-  let revdeps = Lookup.of_deps deps in
+  let revdeps = Revdeps.of_deps deps in
   let p = resolve_query cmt_cache deps query in
-  Format.printf "@[<v>Resolving %a@," pp p;
-  PS.iter (fun p -> Format.printf "%a@," pp p) (Lookup.lookup revdeps p);
+  Format.printf "@[<v>Resolving %a@," Revdeps.P.pp p;
+  PS.iter
+    (fun p -> Format.printf "%a@," Revdeps.P.pp p)
+    (Revdeps.lookup revdeps p);
   Format.printf "@]@."

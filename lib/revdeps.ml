@@ -136,11 +136,11 @@ let of_libs env dlibs acc = SM.fold (of_lib env) dlibs acc
 let of_deps dlibs = of_libs (Env.of_libs dlibs) dlibs PM.empty
 
 (** Everything that transitively depends on [q]. *)
-let lookup revdeps q =
+let lookup t q =
   (* Add revdeps of [q] and its parents to the queue. *)
   let rec push_deps queue p =
     let queue =
-      match PM.find_opt p revdeps with
+      match PM.find_opt p t with
       | Some deps -> PS.union deps queue
       | None -> queue
     in
