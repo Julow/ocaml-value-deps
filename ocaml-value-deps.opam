@@ -8,7 +8,7 @@ homepage: "https://github.com/Julow/ocaml-value-deps"
 bug-reports: "https://github.com/Julow/ocaml-value-deps/issues"
 depends: [
   "dune" {>= "3.20"}
-  "ocaml" {= "5.4.1"}
+  "ocaml" {>= "5.4"}
   "ocamlfind"
   "ppx_deriving"
   "cmdliner"

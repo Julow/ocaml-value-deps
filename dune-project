@@ -18,7 +18,7 @@
  (synopsis "Compute dependencies between OCaml libraries value per value")
  (depends
   (ocaml
-   (= 5.4.1))
+   (>= 5.4))
   ocamlfind
   ppx_deriving
   cmdliner))
