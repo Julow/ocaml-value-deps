@@ -19,6 +19,8 @@ let iter_on_annots (it : Tast_iterator.iterator) = function
   | Partial_implementation array -> Array.iter (iter_on_parts it) array
   | Partial_interface array -> Array.iter (iter_on_parts it) array
 
+type t = (Src.t * Dst.t list) list
+
 let rec string_of_longident =
   let open Location in
   function
@@ -64,7 +66,7 @@ module Traverse = struct
     | dsts, acc -> (Src.Everything, dsts) :: acc
 end
 
-let traverse cmt =
+let traverse_cmt cmt =
   let traverse = Traverse.create () in
   let lid_string (lid : Longident.t Location.loc) =
     { lid with Location.txt = string_of_longident lid.txt }
@@ -102,8 +104,8 @@ let traverse cmt =
   iter_on_annots iter cmt.cmt_annots;
   Traverse.to_deps traverse
 
-let traverse_cmt ~fname =
-  match read fname with
-  | Some _, None -> failwith "Is a .cmi"
-  | None, None -> failwith "Bad file"
-  | _, Some cmt -> traverse cmt
+let pp ppf t =
+  List.iter
+    (fun (src, dsts) ->
+      Format.fprintf ppf "%a: %a@\n" Src.pp src (pp_list Dst.pp) dsts)
+    t

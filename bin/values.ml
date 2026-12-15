@@ -1,23 +1,16 @@
 open Lib
 
-let package_cmts ~pkg =
-  let dir = Library_deps.package_directory ~pkg in
-  Fs_utils.scan_dir
-    (fun acc path ->
-      if String.ends_with ~suffix:".cmt" path then path :: acc else acc)
-    [] dir
-
-let traverse_package ~pkg =
-  match package_cmts ~pkg with
-  | [] -> Printf.eprintf "Warning: No .cmt files for package %S\n" pkg
+let traverse_package cmt_cache ~lib =
+  match Cmt_cache.library_cmts cmt_cache ~lib with
+  | [] -> Printf.eprintf "Warning: No .cmt files for package %S\n" lib
   | cmts ->
       List.iter
-        (fun fname ->
-          Format.printf "Traversing %s@\n%a@\n" fname Deps.Cmt_deps.pp
-            (Value_deps.traverse_cmt ~fname))
+        (fun cmt ->
+          Format.printf "%a@\n" Value_deps.pp (Value_deps.traverse_cmt cmt))
         cmts
 
 let main pkgs =
-  Library_deps.init ();
-  let pkgs_deps = Library_deps.ancestor_map ~pkgs in
-  List.iter (fun (pkg, _deps) -> traverse_package ~pkg) pkgs_deps
+  let libdeps = Library_deps.init () in
+  let libs = Library_deps.ancestor_map libdeps ~pkgs in
+  let cmt_cache = Cmt_cache.create libdeps ~libs in
+  List.iter (fun (lib, _deps) -> traverse_package cmt_cache ~lib) libs

@@ -1,4 +1,8 @@
 (** Extract the list of modules in a [.cma] file and their dependencies. *)
 
-val read : fname:string -> Deps.Cma_deps.t
+type t = (string * string list) list
+
+val read : fname:string -> t
 (** @raise Failure If the [.cma] couldn't be read. *)
+
+val pp : Format.formatter -> t -> unit

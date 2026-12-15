@@ -1,5 +1,5 @@
 (executable
  (name main)
- (public_name value_deps)
- (package value_deps)
- (libraries value_deps cmdliner))
+ (public_name ocaml-value-deps)
+ (package ocaml-value-deps)
+ (libraries ocaml-value-deps cmdliner compiler-libs.common))

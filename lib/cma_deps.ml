@@ -1,6 +1,8 @@
 open Cmo_format
 open Deps
 
+type t = (string * string list) list
+
 (** Consumes the magic. *)
 let check_magic ic =
   let magic = Config.cma_magic_number in
@@ -20,7 +22,7 @@ let read_library fname =
   in
   try In_channel.with_open_bin fname read with Sys_error msg -> failwith msg
 
-let of_library lib : Cma_deps.t =
+let of_library lib =
   List.map
     (fun cu ->
       let (Compunit name) = cu.cu_name in
@@ -29,3 +31,11 @@ let of_library lib : Cma_deps.t =
     lib.lib_units
 
 let read ~fname = of_library (read_library fname)
+
+let pp ppf t =
+  List.iter
+    (fun (unit, imports) ->
+      Format.fprintf ppf "%s: %a@\n" unit
+        (pp_list Format.pp_print_string)
+        imports)
+    t
