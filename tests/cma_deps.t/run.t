@@ -1,6 +1,6 @@
   $ dune build @install
 
-  $ value_deps archives test.a
+  $ ocaml-value-deps archives test.a
   Traversing _build/install/default/lib/test/a/a.cma
   A: A__A2 A__A1 A
   A__A1: Stdlib CamlinternalFormatBasics A__A1 A
@@ -8,7 +8,7 @@
   
   Using local libraries in _build/install/default/lib. Update with 'dune build @install'.
 
-  $ value_deps archives test.b
+  $ ocaml-value-deps archives test.b
   Traversing _build/install/default/lib/test/a/a.cma
   A: A__A2 A__A1 A
   A__A1: Stdlib CamlinternalFormatBasics A__A1 A

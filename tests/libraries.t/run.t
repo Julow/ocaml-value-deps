@@ -1,6 +1,6 @@
   $ dune build @install
 
-  $ value_deps analyze test.b
+  $ ocaml-value-deps analyze test.b
   test.a:
     { lib_deps = [];
       units =
@@ -49,7 +49,7 @@
   
   Using local libraries in _build/install/default/lib. Update with 'dune build @install'.
 
-  $ value_deps analyze test.a
+  $ ocaml-value-deps analyze test.a
   test.a:
     { lib_deps = [];
       units =
