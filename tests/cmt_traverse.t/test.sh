@@ -7,4 +7,4 @@ set -e
   ocamlc -bin-annot test.ml
   ocamlmklib -o test test.cmo )
 
-OCAMLPATH="`pwd`/lib:$OCAMLPATH" value_deps values test
+OCAMLPATH="`pwd`/lib:$OCAMLPATH" ocaml-value-deps values test
