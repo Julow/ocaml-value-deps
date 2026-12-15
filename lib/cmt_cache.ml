@@ -1,10 +1,12 @@
+open Cmt_format
+
 type t = {
-  libs_tbl : (string, Cmt_format_540.cmt_infos list) Hashtbl.t;
-  units_tbl : (string, Cmt_format_540.cmt_infos) Hashtbl.t;
+  libs_tbl : (string, cmt_infos list) Hashtbl.t;
+  units_tbl : (string, cmt_infos) Hashtbl.t;
 }
 
 let read_cmt path =
-  match Cmt_format_540.read path with
+  match read path with
   | Some _, None | None, None ->
       Printf.eprintf "Warning: Couldn't read cmt at %S\n%!" path;
       None
@@ -26,10 +28,7 @@ let create libdeps ~libs =
     (fun (lib, _) ->
       let cmts = read_cmts_of_lib libdeps lib in
       Hashtbl.replace libs_tbl lib cmts;
-      List.iter
-        (fun cmt ->
-          Hashtbl.replace units_tbl cmt.Cmt_format_540.cmt_modname cmt)
-        cmts)
+      List.iter (fun cmt -> Hashtbl.replace units_tbl cmt.cmt_modname cmt) cmts)
     libs;
   { libs_tbl; units_tbl }
 
@@ -38,10 +37,10 @@ let library_cmts t ~lib =
 
 let cmts_by_unit t ~lib =
   List.fold_left
-    (fun acc cmt -> Deps.SM.add cmt.Cmt_format_540.cmt_modname cmt acc)
+    (fun acc cmt -> Deps.SM.add cmt.cmt_modname cmt acc)
     Deps.SM.empty (library_cmts t ~lib)
 
 let read_unit_shape t ~unit_name =
   match Hashtbl.find_opt t.units_tbl unit_name with
-  | Some cmt -> cmt.Cmt_format_540.cmt_impl_shape
+  | Some cmt -> cmt.cmt_impl_shape
   | None -> None
