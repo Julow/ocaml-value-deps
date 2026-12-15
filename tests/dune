@@ -1,2 +1,2 @@
 (cram
- (deps %{bin:value_deps}))
+ (deps %{bin:ocaml-value-deps}))

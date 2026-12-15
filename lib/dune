@@ -1,6 +1,6 @@
 (library
  (name lib)
- (public_name value_deps)
+ (public_name ocaml-value-deps)
  (libraries vendored_ocaml compiler-libs.common findlib)
  (preprocess
   (pps ppx_deriving.show ppx_deriving.ord)))
