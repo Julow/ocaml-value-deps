@@ -75,7 +75,6 @@ Local bindings:
   Test.0 (f test.ml:1): [intf]Stdlib.46
   
 
-
   $ bash test.sh <<EOF
   > let f () =
   >   let x = Result.bind in
@@ -85,6 +84,16 @@ Local bindings:
   Test.0 (f test.ml:1): [intf]Stdlib__Result.10
   
 
+For loops:
+
+  $ bash test.sh <<EOF
+  > let f () =
+  >   let r = ref 0 in
+  >   for i = 0 to 42 do r := i; done;
+  >   r
+  > EOF
+  Test.0 (f test.ml:1): [intf]Stdlib.210 [intf]Stdlib.208
+  
 
 Modules:
 

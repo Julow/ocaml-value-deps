@@ -45,15 +45,30 @@ module Local_decls = struct
   type t = {
     declared : unit Tbl.t;  (** Top-level bindings. *)
     bound : unit Tbl.t;  (** All bindings. *)
+    mutable idents : Ident.Set.t;  (** Ident that don't have a uid. *)
   }
 
-  let create () = { declared = Tbl.create 64; bound = Tbl.create 512 }
+  let create () =
+    {
+      declared = Tbl.create 64;
+      bound = Tbl.create 512;
+      idents = Ident.Set.empty;
+    }
 
   let declare t = function
     | Src.Value (uid, _) -> Tbl.replace t.declared uid ()
     | Everything -> ()
 
   let bind t uid = Tbl.replace t.bound uid ()
+
+  (** For loop indexes don't have a uid. They are bound when an occurence is
+      found with {!resolve_ident}. *)
+  let bind_ident t id = t.idents <- Ident.Set.add id t.idents
+
+  let resolve_ident t path uid =
+    match path with
+    | Path.Pident id when Ident.Set.mem id t.idents -> bind t uid
+    | _ -> ()
 
   (** Whether the uid can be removed from the graph. *)
   let is_local t = function
@@ -124,9 +139,12 @@ let traverse_cmt cmt =
       expr =
         (fun sub e ->
           (match e.exp_desc with
-          | Texp_ident (_, lid, vd) ->
+          | Texp_ident (path, lid, vd) ->
+              Local_decls.resolve_ident local_decls path vd.val_uid;
               Traverse.add traverse
                 (Dst.Value { uid = vd.val_uid; lid = lid_string lid })
+          | Texp_for (id, _, _, _, _, _) ->
+              Local_decls.bind_ident local_decls id
           | _ -> ());
           iter.expr sub e);
       binding_op =
