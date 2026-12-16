@@ -36,6 +36,42 @@ let uids_of_value_binding vb =
     (fun (_, name_loc, _, uid) -> Src.Value (uid, name_loc))
     (let_bound_idents_full [ vb ])
 
+(** Detect local uids (eg. function arguments, [let .. in ..], etc..) to filter
+    out of the dependency graph. This removes dependencies within functions and
+    make the graph smaller. *)
+module Local_decls = struct
+  module Tbl = Shape.Uid.Tbl
+
+  type t = {
+    declared : unit Tbl.t;  (** Top-level bindings. *)
+    bound : unit Tbl.t;  (** All bindings. *)
+  }
+
+  let create () = { declared = Tbl.create 64; bound = Tbl.create 512 }
+
+  let declare t = function
+    | Src.Value (uid, _) -> Tbl.replace t.declared uid ()
+    | Everything -> ()
+
+  let bind t uid = Tbl.replace t.bound uid ()
+
+  (** Whether the uid can be removed from the graph. *)
+  let is_local t = function
+    | Dst.Value { uid; _ } ->
+        (* Don't just check the absence in [t.declared] to avoid false
+           negatives. *)
+        Tbl.mem t.bound uid && not (Tbl.mem t.declared uid)
+    | _ -> false
+
+  let filter_local t deps =
+    List.filter_map
+      (fun (src, dsts) ->
+        match (src, List.filter (fun d -> not (is_local t d)) dsts) with
+        | Src.Everything, [] -> None
+        | src, dsts -> Some (src, dsts))
+      deps
+end
+
 module Traverse = struct
   type elem = Occur of Dst.t | Scope of Src.t list * elem list
   type t = elem list ref
@@ -49,25 +85,35 @@ module Traverse = struct
     f ();
     t := Scope (srcs, List.rev !t) :: parent
 
-  let to_deps t =
-    let rec loop dsts acc elems =
+  let to_deps t local_decls =
+    (* Occurrences and local scopes. *)
+    let rec loop_nested dsts elems =
       List.fold_left
-        (fun (dsts, acc) -> function
-          | Occur dst -> (dst :: dsts, acc)
-          | Scope ([], elems) -> loop dsts acc elems
-          | Scope (srcs, elems) ->
-              let childs, acc = loop [] acc elems in
-              ( dsts,
-                List.fold_left (fun acc src -> (src, childs) :: acc) acc srcs ))
-        (dsts, acc) elems
+        (fun dsts -> function
+          | Occur dst -> dst :: dsts
+          | Scope (_, elems) -> loop_nested dsts elems)
+        dsts elems
     in
-    match loop [] [] !t with
-    | [], acc -> acc
-    | dsts, acc -> (Src.Everything, dsts) :: acc
+    (* Toplevel scope. *)
+    let rec loop_toplevel dsts acc = function
+      | [] -> (
+          match dsts with [] -> acc | _ -> (Src.Everything, dsts) :: acc)
+      | Occur dst :: tl -> loop_toplevel (dst :: dsts) acc tl
+      | Scope ([], elems) :: tl -> loop_toplevel dsts acc (elems @ tl)
+      | Scope (srcs, elems) :: tl ->
+          List.iter (Local_decls.declare local_decls) srcs;
+          let childs = loop_nested [] elems in
+          let acc =
+            List.fold_left (fun acc src -> (src, childs) :: acc) acc srcs
+          in
+          loop_toplevel dsts acc tl
+    in
+    Local_decls.filter_local local_decls (loop_toplevel [] [] !t)
 end
 
 let traverse_cmt cmt =
   let traverse = Traverse.create () in
+  let local_decls = Local_decls.create () in
   let lid_string (lid : Longident.t Location.loc) =
     { lid with Location.txt = string_of_longident lid.txt }
   in
@@ -99,10 +145,23 @@ let traverse_cmt cmt =
         (fun sub vb ->
           Traverse.nested traverse (uids_of_value_binding vb) (fun () ->
               iter.value_binding sub vb));
+      pat =
+        (fun (type k) sub (p : k general_pattern) ->
+          (match p.pat_desc with
+          | Tpat_var (_, _, uid) | Tpat_alias (_, _, _, uid, _) ->
+              Local_decls.bind local_decls uid
+          | _ -> ());
+          iter.pat sub p);
+      value_description =
+        (fun sub vd ->
+          let src = Src.Value (vd.val_val.val_uid, vd.val_name) in
+          Local_decls.bind local_decls vd.val_val.val_uid;
+          Traverse.nested traverse [ src ] (fun () -> ());
+          iter.value_description sub vd);
     }
   in
   iter_on_annots iter cmt.cmt_annots;
-  Traverse.to_deps traverse
+  Traverse.to_deps traverse local_decls
 
 let pp ppf t =
   List.iter
