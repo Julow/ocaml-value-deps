@@ -43,7 +43,9 @@
       units =
       C:
         { cu_deps = ["Stdlib"; "CamlinternalFormatBasics"; "C"];
-          values = { (C.0 { loc = "x" c/c.ml:1; val_deps = [] }) };
+          values =
+          { ([intf]C.0 { loc = "x" c/c.ml:1; val_deps = [C.0] })
+           (C.0 { loc = "x" c/c.ml:1; val_deps = [] }) };
           cu_val_deps = []; approx = None }
       ; approx = None }
   
@@ -73,3 +75,12 @@
       ; approx = None }
   
   Using local libraries in _build/install/default/lib. Update with 'dune build @install'.
+
+  $ ocaml-value-deps lookup C.x test.b
+  Resolving test.c.C.C.0
+  test.b.B.B.5
+  test.c.C.[intf]C.0
+  
+  Using local libraries in _build/install/default/lib. Update with 'dune build @install'.
+  Warning: test.a.A.A.1 depends on unknown value [intf]Stdlib.46
+  Warning: test.a.A.A.4 depends on unknown value [intf]Stdlib.46

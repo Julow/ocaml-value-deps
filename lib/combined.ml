@@ -7,15 +7,40 @@ let archive_of_package libdeps ~pkg =
       None
   | Some fname -> Some (Cma_deps.read ~fname)
 
+(** Take definition to declaration dependencies into account. *)
+let add_declarations cmt values =
+  let is_of_unit = function
+    | Shape.Uid.Item { comp_unit; _ } ->
+        String.equal comp_unit cmt.Cmt_format.cmt_modname
+    | _ -> false
+  in
+  let add_dep loc dep = function
+    | Some decl -> Some { decl with val_deps = dep :: decl.val_deps }
+    | None -> Some { loc; val_deps = [ dep ] }
+  in
+  List.fold_left
+    (fun values (_, uid, decl) ->
+      if is_of_unit decl then
+        match VM.find_opt uid values with
+        | Some value ->
+            let dep = Dst.Value { uid; lid = value.loc } in
+            VM.update decl (add_dep value.loc dep) values
+        | None -> (* Not a value *) values
+      else values)
+    values cmt.Cmt_format.cmt_declaration_dependencies
+
 (** @raise Failure *)
 let analyze_cmt cmt =
-  List.fold_left
-    (fun (values, cu_deps) (src, val_deps) ->
-      match src with
-      | Src.Everything -> (values, val_deps @ cu_deps)
-      | Value (uid, loc) -> (VM.add uid { loc; val_deps } values, cu_deps))
-    (VM.empty, [])
-    (Value_deps.traverse_cmt cmt)
+  let values, cu_deps =
+    List.fold_left
+      (fun (values, cu_deps) (src, val_deps) ->
+        match src with
+        | Src.Everything -> (values, val_deps @ cu_deps)
+        | Value (uid, loc) -> (VM.add uid { loc; val_deps } values, cu_deps))
+      (VM.empty, [])
+      (Value_deps.traverse_cmt cmt)
+  in
+  (add_declarations cmt values, cu_deps)
 
 let analyze_units pkg_cmts units =
   List.fold_left
