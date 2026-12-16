@@ -1,4 +1,5 @@
-(** Reads the [.cmt] files of a library, at most once per library. *)
+(** Reads the [.cmt] files of a library, at most once per library. The standard
+    library is cached with name "stdlib". *)
 
 type t
 

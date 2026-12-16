@@ -58,18 +58,12 @@ let analyze_units pkg_cmts units =
       SM.add name { cu_deps; values; cu_val_deps; approx } units)
     SM.empty units
 
-let analyze_stdlib libdeps acc =
+let analyze_stdlib libdeps cmt_cache acc =
   let stdlib_path = Library_deps.stdlib_path libdeps in
-  let units = Cma_deps.read ~fname:(stdlib_path ^ "/stdlib.cma") in
   let units =
-    (* Don't read the stdlib's cmts before they are huge and contain a lot of
-       uids that don't resolve. *)
-    List.fold_left
-      (fun units (name, cu_deps) ->
-        SM.add name
-          { cu_deps; values = VM.empty; cu_val_deps = []; approx = Some No_cmt }
-          units)
-      SM.empty units
+    let units = Cma_deps.read ~fname:(stdlib_path ^ "/stdlib.cma") in
+    let pkg_cmts = Cmt_cache.cmts_by_unit cmt_cache ~lib:"stdlib" in
+    analyze_units pkg_cmts units
   in
   SM.add "stdlib" { lib_deps = []; units; approx = None } acc
 
@@ -84,5 +78,5 @@ let analyze_libraries libdeps cmt_cache ~libs =
         | None -> (SM.empty, Some No_cma)
       in
       SM.add name { lib_deps; units; approx } libs)
-    (analyze_stdlib libdeps SM.empty)
+    (analyze_stdlib libdeps cmt_cache SM.empty)
     libs
