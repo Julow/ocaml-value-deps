@@ -55,3 +55,31 @@ let read_unit_shape t ~unit_name =
   match Hashtbl.find_opt t.units_tbl unit_name with
   | Some cmt -> cmt.cmt_impl_shape
   | None -> None
+
+let cmt_of_uid t uid =
+  match uid with
+  | Shape.Uid.Item { comp_unit; _ } -> Hashtbl.find_opt t.units_tbl comp_unit
+  | _ -> None
+
+let find_definitions_of_uid t uid =
+  match cmt_of_uid t uid with
+  | Some cmt ->
+      List.filter_map
+        (fun (_, def, decl) ->
+          if Shape.Uid.equal decl uid then Some def else None)
+        cmt.cmt_declaration_dependencies
+  | None -> []
+
+let is_value t uid =
+  let uid_to_decl t uid =
+    match cmt_of_uid t uid with
+    | Some cmt -> Shape.Uid.Tbl.find_opt cmt.cmt_uid_to_decl uid
+    | None -> None
+  in
+  let rec loop uid =
+    match uid_to_decl t uid with
+    | Some (Typedtree.Value _ | Value_binding _) -> true
+    | Some _ -> false
+    | None -> List.exists loop (find_definitions_of_uid t uid)
+  in
+  loop uid

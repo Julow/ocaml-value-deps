@@ -9,3 +9,6 @@ val cmts_by_unit : t -> lib:string -> Cmt_format.cmt_infos Deps.SM.t
 
 val read_unit_shape : t -> unit_name:string -> Shape.t option
 (** Shape loading function for [Shape_reduce.Make]. *)
+
+val is_value : t -> Shape.Uid.t -> bool
+(** Whether the given uid points to a value. *)
