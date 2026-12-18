@@ -22,6 +22,5 @@ let main query libs =
   let revdeps = Revdeps.of_deps deps in
   let p = resolve_query cmt_cache revdeps query in
   let ps = PS.add p (Revdeps.lookup revdeps p) in
-  Format.printf "@[<v>Resolving %a@,%a@]@." Revdeps.P.pp p
-    (Format.pp_print_list Revdeps.P.pp)
-    (PS.elements ps)
+  Format.printf "Resolving %a@." Revdeps.P.pp p;
+  Format.printf "%a@." Deps.pp (Revdeps.subgraph revdeps deps ps)

@@ -160,3 +160,74 @@ let lookup t q =
         else loop (PS.add p acc) (push_deps queue p)
   in
   loop PS.empty (push_deps PS.empty q)
+
+let subgraph t dlibs ps =
+  (* Values grouped by unit. Empty list means dependency on all values. *)
+  let unit_values =
+    PS.fold
+      (fun p acc ->
+        match p with
+        | Part (_, All unit) ->
+            if SM.mem unit acc then acc else SM.add unit [] acc
+        | Part (_, Part (unit, uid)) -> SM.add_to_list unit uid acc
+        | All _ -> acc)
+      ps SM.empty
+  in
+  (* Units grouped by library. *)
+  let libs =
+    let libs =
+      PS.fold
+        (fun p acc -> match p with All lib -> SM.add lib [] acc | _ -> acc)
+        ps SM.empty
+    in
+    SM.fold
+      (fun unit uids acc ->
+        match Env.find_unit t.env unit with
+        | Some (Part (lib, _)) -> SM.add_to_list lib (unit, uids) acc
+        | _ -> acc)
+      unit_values libs
+  in
+  (* Whether a path or a unit is in [ps]. *)
+  let rec covered_path p =
+    PS.mem p ps
+    || match parent p with Some p -> covered_path p | None -> false
+  in
+  let covered_path_opt = function Some p -> covered_path p | None -> false in
+  let covered_unit unit =
+    SM.mem unit unit_values || covered_path_opt (Env.find_unit t.env unit)
+  in
+  let filter_dsts =
+    List.filter (function
+      | Dst.Value { uid; _ } -> covered_path_opt (Env.find_uid t.env uid)
+      | Dst.Module { path; _ } ->
+          List.exists covered_unit (Dst.units_of_path path))
+  in
+  (* Construct a graph with only the edges in [ps]. *)
+  let value dunit acc uid =
+    match VM.find_opt uid dunit.values with
+    | Some dvalue ->
+        VM.add uid { dvalue with val_deps = filter_dsts dvalue.val_deps } acc
+    | None -> acc
+  in
+  let unit dlib acc (name, uids) =
+    match SM.find_opt name dlib.units with
+    | Some dunit ->
+        SM.add name
+          {
+            dunit with
+            cu_deps = List.filter covered_unit dunit.cu_deps;
+            values = List.fold_left (value dunit) VM.empty uids;
+            cu_val_deps = filter_dsts dunit.cu_val_deps;
+          }
+          acc
+    | None -> acc
+  in
+  SM.filter_map
+    (fun lib units ->
+      Option.map
+        (fun dlib ->
+          let lib_deps = List.filter (fun l -> SM.mem l libs) dlib.lib_deps in
+          let units = List.fold_left (unit dlib) SM.empty units in
+          { dlib with lib_deps; units })
+        (SM.find_opt lib dlibs))
+    libs

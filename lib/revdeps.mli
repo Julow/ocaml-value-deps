@@ -20,4 +20,8 @@ val p_of_uid : t -> Shape.Uid.t -> P.t option
 val lookup : t -> P.t -> PS.t
 (** Everything that transitively depends on the given path. *)
 
+val subgraph : t -> Deps.t -> PS.t -> Deps.t
+(** Returns a subset of the dependency graph with only the edges returned by
+    {!lookup}. *)
+
 val pp : Format.formatter -> t -> unit
