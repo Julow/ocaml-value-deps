@@ -2,13 +2,13 @@
 
   $ ocaml-value-deps lookup Test.x test
   Resolving test.Test.Test.4
-  
+  test.Test.Test.4
   Using local libraries in _build/install/default/lib. Update with 'dune build @install'.
 
   $ ocaml-value-deps lookup Test.M.y test
   Resolving test.Test.Test.1
+  test.Test.Test.1
   test.Test.Test.4
-  
   Using local libraries in _build/install/default/lib. Update with 'dune build @install'.
 
   $ ocaml-value-deps lookup Test.T2.z test
@@ -16,6 +16,6 @@
   test.Test.*
   test.Test__.*
   test.Test.Test.4
-  
+  test.Test__Test2.Test__Test2.1
   Using local libraries in _build/install/default/lib. Update with 'dune build @install'.
 

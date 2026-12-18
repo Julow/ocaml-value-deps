@@ -10,12 +10,12 @@ module P : sig
   val pp : Format.formatter -> t -> unit
 end
 
-module PM : module type of Map.Make (P)
 module PS : module type of Set.Make (P)
 
-type t = PS.t PM.t
+type t
 
 val of_deps : Deps.t -> t
+val p_of_uid : t -> Shape.Uid.t -> P.t option
 
 val lookup : t -> P.t -> PS.t
 (** Everything that transitively depends on the given path. *)

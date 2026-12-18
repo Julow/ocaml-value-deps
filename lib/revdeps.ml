@@ -27,27 +27,6 @@ open P
 module PM = Map.Make (P)
 module PS = Set.Make (P)
 
-type t = PS.t PM.t
-
-let is_stdlib = function
-  | All "stdlib" | Part ("stdlib", _) -> true
-  | _ -> false
-
-let pp ppf t =
-  _fpf ppf "@[<v>";
-  PM.iter
-    (fun a b ->
-      (* Don't print stdlib dependencies to reduce test output. *)
-      if not (is_stdlib a) then
-        _fpf ppf "@[<hov 2>%a ->@ %a@]@," P.pp a (pp_list P.pp) (PS.elements b))
-    t;
-  _fpf ppf "@]"
-
-let add_dep p' p acc =
-  PM.update p'
-    (function None -> Some (PS.singleton p) | Some ps -> Some (PS.add p ps))
-    acc
-
 module Env = struct
   type t = { p_of_uid : P.t VM.t; p_of_unit : P.t SM.t }
 
@@ -75,6 +54,27 @@ module Env = struct
   let of_libs dlibs =
     SM.fold (fun lib dlib acc -> of_units ~lib dlib.units acc) dlibs empty
 end
+
+type t = { env : Env.t; revdeps : PS.t PM.t }
+
+let is_stdlib = function
+  | All "stdlib" | Part ("stdlib", _) -> true
+  | _ -> false
+
+let pp ppf t =
+  _fpf ppf "@[<v>";
+  PM.iter
+    (fun a b ->
+      (* Don't print stdlib dependencies to reduce test output. *)
+      if not (is_stdlib a) then
+        _fpf ppf "@[<hov 2>%a ->@ %a@]@," P.pp a (pp_list P.pp) (PS.elements b))
+    t.revdeps;
+  _fpf ppf "@]"
+
+let add_dep p' p acc =
+  PM.update p'
+    (function None -> Some (PS.singleton p) | Some ps -> Some (PS.add p ps))
+    acc
 
 let add_unit_dep env unit p acc =
   match Env.find_unit env unit with
@@ -133,14 +133,19 @@ let of_lib env lib dlib acc =
   of_units env ~lib dlib.units acc
 
 let of_libs env dlibs acc = SM.fold (of_lib env) dlibs acc
-let of_deps dlibs = of_libs (Env.of_libs dlibs) dlibs PM.empty
+
+let of_deps dlibs =
+  let env = Env.of_libs dlibs in
+  { env; revdeps = of_libs env dlibs PM.empty }
+
+let p_of_uid t uid = Env.find_uid t.env uid
 
 (** Everything that transitively depends on [q]. *)
 let lookup t q =
   (* Add revdeps of [q] and its parents to the queue. *)
   let rec push_deps queue p =
     let queue =
-      match PM.find_opt p t with
+      match PM.find_opt p t.revdeps with
       | Some deps -> PS.union deps queue
       | None -> queue
     in
